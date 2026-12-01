@@ -22,7 +22,7 @@
 
 ## Installation
 
-There are two ways to install the Git extension: using npm or manual installation. Node.js 22 or later is required.
+There are two ways to install the Git extension: using npm or manual installation. Node.js 22.12.0 or later is required.
 
 - **Step1:** run the following command:
 

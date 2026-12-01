@@ -18,7 +18,7 @@ async function resolveApiKey(configApiKey) {
   // Try to load from .env
   const dotenv = await import('dotenv')
   const envPath = path.join(process.cwd(), '.env')
-  dotenv.config({ path: envPath })
+  dotenv.config({ path: envPath, quiet: true })
 
   return process.env.OPENAI_API_KEY || null
 }
