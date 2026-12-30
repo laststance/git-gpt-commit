@@ -192,8 +192,8 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       openai:
-        specifier: ^7.71.0
-        version: 7.71.0(undici@7.30.2)
+        specifier: ^7.82.1
+        version: 7.82.1(undici@7.30.2)
       prompts:
         specifier: ^2.4.2
         version: 2.4.2
@@ -1605,8 +1605,8 @@ packages:
     resolution: {integrity: sha512-++Zlftm0kVLPmzC06t6epuWmcRMDbI4z5P3NNX979WA/k23+NtSOynEGzsVfZwguKw2mi5umVgnBlJQMwRz4Pg==}
     engines: {node: '>=20'}
 
-  openai@7.71.0:
-    resolution: {integrity: sha512-kvKhj1q0VhpW+hL4ABELLvOrneaWuBQ16gtj+BvjMwz7vSWneZIwoR1Dhah/eEM7wtt9UuoiD6+BoV3tJbG8CA==}
+  openai@7.82.1:
+    resolution: {integrity: sha512-wp8iUrN4FgrT591fiB1LRBJ8DA30R3cO2CfCpBoARePYtbtVz4u3jTTqY7q5FRdC2w/ZK8fpRPDBn2ZhjfOEtA==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
@@ -3218,7 +3218,7 @@ snapshots:
       powershell-utils: 0.2.1
       wsl-utils: 1.0.1
 
-  openai@7.71.0(undici@7.30.2):
+  openai@7.82.1(undici@7.30.2):
     optionalDependencies:
       undici: 7.30.2
 
