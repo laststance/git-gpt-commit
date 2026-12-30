@@ -89,7 +89,9 @@ export async function hasOnlyLockfilesStaged() {
 /**
  * Get the staged diff without the content of any lockfile.
  *
- * Called by the `git gpt commit` handler to build the OpenAI request.
+ * Called by the `git gpt commit` handler to build the OpenAI request. It covers
+ * the whole repository even when run from a subdirectory, because `git commit`
+ * commits all staged files.
  *
  * @returns {Promise<string>} The staged diff content
  * @throws {NoChangesError} When there are no staged changes
@@ -98,8 +100,9 @@ export async function hasOnlyLockfilesStaged() {
 export async function getStagedDiff() {
   const stdout = await runStagedDiff([
     '--',
-    '.',
-    ...lockfileNames.map((name) => `:(exclude,glob)**/${name}`),
+    // `:/` and `top` start from the repository root, not the current directory
+    ':/',
+    ...lockfileNames.map((name) => `:(top,exclude,glob)**/${name}`),
   ])
   const diff = stdout.trim()
   if (diff.length === 0) {

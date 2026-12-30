@@ -155,6 +155,36 @@ describe('git gpt commit', () => {
     expect(sentText).not.toContain('MERGE_SUBJECT')
   })
 
+  test('describes staged files outside the current directory when run from a subdirectory, still without lockfile content', async () => {
+    // Arrange
+    stage('root.js', 'ROOT_CONTENT')
+    stage('packages/api/index.js', 'SIBLING_CONTENT')
+    stage('apps/web/page.js', 'CURRENT_DIR_CONTENT')
+    stage('pnpm-lock.yaml', 'ROOT_LOCK_CONTENT')
+    stage('packages/api/yarn.lock', 'SIBLING_LOCK_CONTENT')
+    stage('apps/web/bun.lock', 'CURRENT_DIR_LOCK_CONTENT')
+    process.chdir('apps/web')
+    const commit = createCommitCommand({
+      config: createConfig({
+        apiKey: 'test-key',
+        model: 'gpt-6-luna',
+        language: 'English',
+        prefixEnabled: true,
+        allowEmojis: true,
+      }),
+    })
+
+    // Act
+    await commit()
+
+    // Assert
+    const sentText = JSON.stringify(generateCompletion.mock.calls[0][1])
+    expect(sentText).toContain('ROOT_CONTENT')
+    expect(sentText).toContain('SIBLING_CONTENT')
+    expect(sentText).toContain('CURRENT_DIR_CONTENT')
+    expect(sentText).not.toContain('LOCK_CONTENT')
+  })
+
   test('still describes block.json with OpenAI, because it only looks like a lockfile name', async () => {
     // Arrange
     stage('blocks/hero/block.json', 'BLOCK_JSON_CONTENT')
