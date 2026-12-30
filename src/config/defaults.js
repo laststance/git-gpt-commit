@@ -79,19 +79,46 @@ export const retiredModelReplacements = {
 }
 
 /**
- * Available languages for commit messages
+ * Languages offered by `git gpt lang`.
+ *
+ * `lockfileMessage` is the fixed text {@link buildLockfileMessage} uses when
+ * only lockfiles are staged. It is written the way it reads after `chore: `.
  */
 export const availableLanguages = [
-  { title: 'English', value: 'English' },
-  { title: 'Spanish', value: 'Spanish' },
-  { title: '日本語', value: '日本語' },
-  { title: 'Français', value: 'Français' },
-  { title: 'Deutsch', value: 'Deutsch' },
-  { title: 'Italiano', value: 'Italiano' },
-  { title: '한국어', value: '한국어' },
-  { title: '简体中文', value: '简体中文' },
-  { title: '繁體中文', value: '繁體中文' },
-  { title: 'Nederlands', value: 'Nederlands' },
-  { title: 'Русский', value: 'Русский' },
-  { title: 'Português do Brasil', value: 'Português do Brasil' },
+  { title: 'English', value: 'English', lockfileMessage: 'update lockfile' },
+  {
+    title: 'Spanish',
+    value: 'Spanish',
+    lockfileMessage: 'actualizar el lockfile',
+  },
+  { title: '日本語', value: '日本語', lockfileMessage: 'lockfile を更新' },
+  {
+    title: 'Français',
+    value: 'Français',
+    lockfileMessage: 'mettre à jour le lockfile',
+  },
+  {
+    title: 'Deutsch',
+    value: 'Deutsch',
+    lockfileMessage: 'Lockfile aktualisieren',
+  },
+  {
+    title: 'Italiano',
+    value: 'Italiano',
+    lockfileMessage: 'aggiornare il lockfile',
+  },
+  { title: '한국어', value: '한국어', lockfileMessage: 'lockfile 업데이트' },
+  { title: '简体中文', value: '简体中文', lockfileMessage: '更新 lockfile' },
+  { title: '繁體中文', value: '繁體中文', lockfileMessage: '更新 lockfile' },
+  {
+    title: 'Nederlands',
+    value: 'Nederlands',
+    lockfileMessage: 'lockfile bijwerken',
+  },
+  { title: 'Русский', value: 'Русский', lockfileMessage: 'обновить lockfile' },
+  {
+    title: 'Português do Brasil',
+    value: 'Português do Brasil',
+    lockfileMessage: 'atualizar o lockfile',
+  },
 ]

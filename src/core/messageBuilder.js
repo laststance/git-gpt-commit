@@ -1,3 +1,5 @@
+import { availableLanguages } from '../config/defaults.js'
+
 /**
  * Build the system message for GPT
  * @param {string} language - The target language for commit messages
@@ -57,4 +59,32 @@ Commit message: `
  */
 export function buildMessages({ diff, language, prefixEnabled }) {
   return [buildSystemMessage(language), buildUserMessage(diff, prefixEnabled)]
+}
+
+/**
+ * Build the fixed commit message for a commit that contains only lockfiles.
+ *
+ * Called by the `git gpt commit` handler instead of asking OpenAI, so it costs
+ * no tokens and needs no API key.
+ *
+ * @param {object} options - The options
+ * @param {string} options.language - The target language. One set by hand that
+ *   `git gpt lang` does not offer gets the English text.
+ * @param {boolean} options.prefixEnabled - Whether to add the `chore:` prefix
+ * @returns {string} The commit message
+ *
+ * @example
+ * ```js
+ * buildLockfileMessage({ language: 'English', prefixEnabled: true })
+ * // => 'chore: update lockfile'
+ * ```
+ */
+export function buildLockfileMessage({ language, prefixEnabled }) {
+  const { lockfileMessage } =
+    availableLanguages.find((candidate) => candidate.value === language) ??
+    availableLanguages[0]
+
+  if (prefixEnabled) return `chore: ${lockfileMessage}`
+  // Without a prefix the text starts the subject line, so capitalize it
+  return lockfileMessage[0].toUpperCase() + lockfileMessage.slice(1)
 }

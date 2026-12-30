@@ -118,15 +118,6 @@ vi.mock('child_process', async () => {
       // Actually execute other commands
       return actual.execSync(command)
     }),
-    exec: vi.fn((command, callback) => {
-      if (command.includes('git diff')) {
-        const stdout =
-          "diff --git a/file1.js b/file1.js\nindex 123456..789012 100644\n--- a/file1.js\n+++ b/file1.js\n@@ -1,5 +1,8 @@\nfunction greet(name) {\n-  return \`Hello, \${name}!\`;\n+  // Add default value when name is empty\n+  const userName = name || 'Guest';\n+  return \`Hello, \${userName}!\`;\n }"
-        callback(null, { stdout })
-      } else {
-        callback(null, { stdout: '' })
-      }
-    }),
   }
 })
 
