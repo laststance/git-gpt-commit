@@ -17,19 +17,59 @@ export function buildSystemMessage(language) {
 }
 
 /**
+ * Build the part of the prompt that asks GPT to follow the repository's style.
+ *
+ * Called by {@link buildUserMessage}. The user's own settings win over the
+ * history: language, prefix on/off and emoji on/off stay as configured.
+ *
+ * @param {string[]} recentSubjects - Subject lines of recent commits
+ * @param {object} settings - The user's settings
+ * @param {boolean} settings.prefixEnabled - Whether the message needs a prefix
+ * @param {boolean} settings.allowEmojis - Whether the message may use emojis
+ * @returns {string} Empty when there are too few commits to show a pattern
+ */
+function buildHistorySection(recentSubjects, { prefixEnabled, allowEmojis }) {
+  // One or two commits cannot show a pattern
+  if (recentSubjects.length < 3) return ''
+
+  return `Recent commit messages in this repository, newest first:
+<recent_commits>
+${recentSubjects.join('\n')}
+</recent_commits>
+If most of them share a clear style, write the new message in that style instead of the structure and example above. Style means prefix format, scope, capitalization, verb form, length, emoji use and punctuation.
+If they share no clear style, ignore them.
+Take only the style from them. Never copy their topic, or any issue, pull request or version number.
+Keep the language you were told to write in, even if they use another one.
+${prefixEnabled ? 'Always start with a prefix.' : 'Never add a type prefix, even if they have one.'}${allowEmojis ? '' : '\nNever use emojis, even if they do.'}
+
+`
+}
+
+/**
  * Build the user message for GPT with the diff
  * @param {string} diff - The git diff content
  * @param {boolean} prefixEnabled - Whether to include conventional commit prefixes
+ * @param {object} [style] - What the repository's style is based on
+ * @param {string[]} [style.recentSubjects=[]] - Subject lines of recent commits
+ * @param {boolean} [style.allowEmojis=true] - Whether the message may use emojis
  * @returns {object} The user message object
  */
-export function buildUserMessage(diff, prefixEnabled) {
+export function buildUserMessage(
+  diff,
+  prefixEnabled,
+  { recentSubjects = [], allowEmojis = true } = {},
+) {
+  const historySection = buildHistorySection(recentSubjects, {
+    prefixEnabled,
+    allowEmojis,
+  })
   const content = prefixEnabled
     ? `Analyze the following git diff and generate a semantic commit message that explains the purpose and impact of these changes.
 Use an appropriate conventional commit prefix (feat:, fix:, chore:, refactor:, perf:, test:, style:, docs:, build:, ci:, revert:) based on the type and intent of changes.
 Structure: <prefix>: <what> to <achieve what benefit/fix what issue>
 Example: "feat: add user authentication to improve security"
 
-Git diff summary:
+${historySection}Git diff summary:
 ${diff}
 
 Commit message: `
@@ -38,7 +78,7 @@ Focus on the intent and benefit of the changes, not just listing what was modifi
 Structure: <what was done> to <achieve what benefit/fix what issue>
 Example: "Add user authentication to improve application security"
 
-Git diff summary:
+${historySection}Git diff summary:
 ${diff}
 
 Commit message: `
@@ -55,10 +95,21 @@ Commit message: `
  * @param {string} options.diff - The git diff content
  * @param {string} options.language - The target language
  * @param {boolean} options.prefixEnabled - Whether to use prefixes
+ * @param {string[]} [options.recentSubjects] - Subject lines of recent commits
+ * @param {boolean} [options.allowEmojis] - Whether the message may use emojis
  * @returns {Array} The messages array
  */
-export function buildMessages({ diff, language, prefixEnabled }) {
-  return [buildSystemMessage(language), buildUserMessage(diff, prefixEnabled)]
+export function buildMessages({
+  diff,
+  language,
+  prefixEnabled,
+  recentSubjects,
+  allowEmojis,
+}) {
+  return [
+    buildSystemMessage(language),
+    buildUserMessage(diff, prefixEnabled, { recentSubjects, allowEmojis }),
+  ]
 }
 
 /**

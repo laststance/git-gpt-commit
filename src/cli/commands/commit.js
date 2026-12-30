@@ -6,6 +6,7 @@ import { buildLockfileMessage } from '../../core/messageBuilder.js'
 import { NoChangesError } from '../../services/errors.js'
 import {
   executeCommit,
+  getRecentCommitSubjects,
   getStagedDiff,
   hasOnlyLockfilesStaged,
 } from '../../services/git.js'
@@ -63,6 +64,7 @@ async function generateFromStagedDiff(config) {
       language: config.get('language'),
       prefixEnabled: config.get('prefixEnabled'),
       allowEmojis: config.get('allowEmojis'),
+      recentSubjects: await getRecentCommitSubjects(),
     },
   )
 }
