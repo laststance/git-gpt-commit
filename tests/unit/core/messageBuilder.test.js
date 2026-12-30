@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 
 import {
+  buildLockfileMessage,
   buildMessages,
   buildSystemMessage,
   buildUserMessage,
@@ -63,6 +64,35 @@ describe('messageBuilder', () => {
       expect(messages[0].content).toContain('Write in Français')
       expect(messages[1].content).toContain('my diff content')
       expect(messages[1].content).not.toContain('conventional commit prefix')
+    })
+  })
+
+  describe('buildLockfileMessage', () => {
+    test('follows the saved language and prefix settings', () => {
+      // Act
+      const messages = [
+        buildLockfileMessage({ language: 'English', prefixEnabled: true }),
+        buildLockfileMessage({ language: 'English', prefixEnabled: false }),
+        buildLockfileMessage({ language: '日本語', prefixEnabled: true }),
+      ]
+
+      // Assert
+      expect(messages).toEqual([
+        'chore: update lockfile',
+        'Update lockfile',
+        'chore: lockfile を更新',
+      ])
+    })
+
+    test('falls back to English for a language that git gpt lang does not offer', () => {
+      // Act
+      const message = buildLockfileMessage({
+        language: 'Klingon',
+        prefixEnabled: true,
+      })
+
+      // Assert
+      expect(message).toBe('chore: update lockfile')
     })
   })
 })

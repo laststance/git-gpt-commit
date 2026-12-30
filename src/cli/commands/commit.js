@@ -2,8 +2,13 @@ import path from 'path'
 import process from 'process'
 
 import { generateCommitMessage } from '../../core/commitGenerator.js'
+import { buildLockfileMessage } from '../../core/messageBuilder.js'
 import { NoChangesError } from '../../services/errors.js'
-import { getStagedDiff, executeCommit } from '../../services/git.js'
+import {
+  executeCommit,
+  getStagedDiff,
+  hasOnlyLockfilesStaged,
+} from '../../services/git.js'
 import * as openaiService from '../../services/openai.js'
 import { confirm } from '../../services/prompt.js'
 
@@ -24,6 +29,45 @@ async function resolveApiKey(configApiKey) {
 }
 
 /**
+ * Ask OpenAI for a commit message that describes the staged diff.
+ *
+ * Called by the commit handler unless only lockfiles are staged. Exits the
+ * process with code 1 when no API key is set.
+ *
+ * @param {import('../../config/index.js').ConfigManager} config - Config manager
+ * @returns {Promise<string>} The generated commit message
+ * @throws {NoChangesError} When there are no staged changes
+ */
+async function generateFromStagedDiff(config) {
+  // Get staged diff
+  const diff = await getStagedDiff()
+
+  // Resolve API key
+  const apiKey = await resolveApiKey(config.get('apiKey'))
+  if (!apiKey) {
+    console.error(
+      'No OpenAI API key found. Please set it using "git gpt open-api-key add".',
+    )
+    process.exit(1)
+  }
+
+  // Create OpenAI client
+  const client = openaiService.createClient(apiKey)
+
+  // Generate commit message
+  return generateCommitMessage(
+    { openaiService, client },
+    {
+      diff,
+      model: config.get('model'),
+      language: config.get('language'),
+      prefixEnabled: config.get('prefixEnabled'),
+      allowEmojis: config.get('allowEmojis'),
+    },
+  )
+}
+
+/**
  * Create the commit command handler
  * @param {object} deps - Dependencies
  * @param {import('../../config/index.js').ConfigManager} deps.config - Config manager
@@ -32,32 +76,13 @@ async function resolveApiKey(configApiKey) {
 export function createCommitCommand({ config }) {
   return async function commitAction() {
     try {
-      // Get staged diff
-      const diff = await getStagedDiff()
-
-      // Resolve API key
-      const apiKey = await resolveApiKey(config.get('apiKey'))
-      if (!apiKey) {
-        console.error(
-          'No OpenAI API key found. Please set it using "git gpt open-api-key add".',
-        )
-        process.exit(1)
-      }
-
-      // Create OpenAI client
-      const client = openaiService.createClient(apiKey)
-
-      // Generate commit message
-      const message = await generateCommitMessage(
-        { openaiService, client },
-        {
-          diff,
-          model: config.get('model'),
-          language: config.get('language'),
-          prefixEnabled: config.get('prefixEnabled'),
-          allowEmojis: config.get('allowEmojis'),
-        },
-      )
+      // A lockfile-only commit always means the same thing, so skip OpenAI
+      const message = (await hasOnlyLockfilesStaged())
+        ? buildLockfileMessage({
+            language: config.get('language'),
+            prefixEnabled: config.get('prefixEnabled'),
+          })
+        : await generateFromStagedDiff(config)
 
       // Confirm with user
       const confirmed = await confirm(`${message}.`)

@@ -6,7 +6,7 @@ import { GitError } from '../../../src/services/errors.js'
 import { executeCommit } from '../../../src/services/git.js'
 
 vi.mock('child_process', () => ({
-  exec: vi.fn(),
+  execFile: vi.fn(),
   execFileSync: vi.fn(),
   execSync: vi.fn(),
 }))
