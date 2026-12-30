@@ -21,6 +21,9 @@ vi.mock('../../../src/services/openai.js', () => ({
 }))
 vi.mock('../../../src/services/prompt.js', () => ({ confirm: vi.fn() }))
 
+// Each test starts git many times, which can pass the default 5 seconds on a busy machine
+vi.setConfig({ testTimeout: 20_000, hookTimeout: 20_000 })
+
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 
 const stage = (file, content) => {
@@ -31,7 +34,7 @@ const stage = (file, content) => {
 
 const createConfig = (values) => ({ get: (key) => values[key] })
 
-describe('git gpt commit with lockfiles', () => {
+describe('git gpt commit', () => {
   let originalDir
   let repoDir
 
@@ -39,16 +42,20 @@ describe('git gpt commit with lockfiles', () => {
     originalDir = process.cwd()
     repoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'git-gpt-commit-lockfile-'))
     process.chdir(repoDir)
+    // Ignore the developer's own git config, such as commit signing
+    vi.stubEnv('GIT_CONFIG_GLOBAL', os.devNull)
+    vi.stubEnv('GIT_AUTHOR_NAME', 'Test User')
+    vi.stubEnv('GIT_AUTHOR_EMAIL', 'test@example.com')
+    vi.stubEnv('GIT_COMMITTER_NAME', 'Test User')
+    vi.stubEnv('GIT_COMMITTER_EMAIL', 'test@example.com')
     git('init')
-    git('config', 'user.name', 'Test User')
-    git('config', 'user.email', 'test@example.com')
-    git('config', 'commit.gpgsign', 'false')
     vi.spyOn(console, 'log').mockImplementation(() => {})
     confirm.mockResolvedValue(true)
     generateCompletion.mockResolvedValue('feat: add greeting')
   })
 
   afterEach(() => {
+    vi.unstubAllEnvs()
     process.chdir(originalDir)
     fs.rmSync(repoDir, { recursive: true, force: true })
   })
@@ -116,6 +123,36 @@ describe('git gpt commit with lockfiles', () => {
     expect(sentText).toContain('SOURCE_CONTENT')
     expect(sentText).not.toContain('LOCK_CONTENT')
     expect(git('log', '-1', '--format=%s')).toBe('feat: add greeting')
+  })
+
+  test('shows OpenAI the subjects of recent commits, without merge commits, so the message can follow their style', async () => {
+    // Arrange
+    git('commit', '--allow-empty', '-m', 'feat(auth): add login form')
+    git('commit', '--allow-empty', '-m', 'fix(cart): stop double checkout')
+    git('switch', '-c', 'side')
+    git('commit', '--allow-empty', '-m', 'docs(api): describe limits')
+    git('switch', '-')
+    git('merge', '--no-ff', 'side', '-m', 'MERGE_SUBJECT')
+    stage('src/greet.js', 'SOURCE_CONTENT')
+    const commit = createCommitCommand({
+      config: createConfig({
+        apiKey: 'test-key',
+        model: 'gpt-6-luna',
+        language: 'English',
+        prefixEnabled: true,
+        allowEmojis: true,
+      }),
+    })
+
+    // Act
+    await commit()
+
+    // Assert
+    const sentText = JSON.stringify(generateCompletion.mock.calls[0][1])
+    expect(sentText).toContain('feat(auth): add login form')
+    expect(sentText).toContain('fix(cart): stop double checkout')
+    expect(sentText).toContain('docs(api): describe limits')
+    expect(sentText).not.toContain('MERGE_SUBJECT')
   })
 
   test('still describes block.json with OpenAI, because it only looks like a lockfile name', async () => {

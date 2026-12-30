@@ -19,15 +19,30 @@ import { buildMessages } from './messageBuilder.js'
  * @param {string} options.language - The target language
  * @param {boolean} options.prefixEnabled - Whether to use prefixes
  * @param {boolean} [options.allowEmojis=true] - Whether to allow emojis
+ * @param {string[]} [options.recentSubjects] - Subject lines of recent commits,
+ *   used only as a style reference
  * @returns {Promise<string>} The sanitized, trimmed commit message
  * @throws {Error} When the message is empty after sanitizing, plus any error
  *   from {@link generateCompletion}
  */
 export async function generateCommitMessage(deps, options) {
   const { openaiService, client } = deps
-  const { diff, model, language, prefixEnabled, allowEmojis = true } = options
+  const {
+    diff,
+    model,
+    language,
+    prefixEnabled,
+    allowEmojis = true,
+    recentSubjects,
+  } = options
 
-  const messages = buildMessages({ diff, language, prefixEnabled })
+  const messages = buildMessages({
+    diff,
+    language,
+    prefixEnabled,
+    recentSubjects,
+    allowEmojis,
+  })
   const reasoningEffort = availableModels.find(
     (candidate) => candidate.value === model,
   )?.reasoningEffort

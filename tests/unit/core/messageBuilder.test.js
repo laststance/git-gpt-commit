@@ -41,6 +41,46 @@ describe('messageBuilder', () => {
     })
   })
 
+  describe('style of recent commits', () => {
+    const recentSubjects = [
+      'feat(auth): add login form',
+      'fix(cart): stop double checkout',
+      'docs(api): describe rate limits',
+    ]
+
+    test('asks for the style of recent commits when there are enough to show a pattern', () => {
+      // Act
+      const message = buildUserMessage('+const a = 1', true, { recentSubjects })
+
+      // Assert
+      expect(message.content).toContain('fix(cart): stop double checkout')
+      expect(message.content).toContain('If most of them share a clear style')
+    })
+
+    test('leaves history out of the prompt when two commits are all there is', () => {
+      // Act
+      const message = buildUserMessage('+const a = 1', true, {
+        recentSubjects: ['feat(auth): add login form', 'first commit'],
+      })
+
+      // Assert
+      expect(message.content).not.toContain('recent_commits')
+      expect(message.content).not.toContain('add login form')
+    })
+
+    test('keeps prefix off and emoji off settings even when the history uses both', () => {
+      // Act
+      const message = buildUserMessage('+const a = 1', false, {
+        recentSubjects,
+        allowEmojis: false,
+      })
+
+      // Assert
+      expect(message.content).toContain('Never add a type prefix')
+      expect(message.content).toContain('Never use emojis')
+    })
+  })
+
   describe('buildMessages', () => {
     it('returns array with system and user messages', () => {
       const messages = buildMessages({

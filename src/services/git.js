@@ -109,6 +109,35 @@ export async function getStagedDiff() {
 }
 
 /**
+ * Get the subject lines of the 20 newest commits, newest first.
+ *
+ * Called by the `git gpt commit` handler so the new message can follow the
+ * style this repository already uses. Merge commits are left out because git
+ * writes them. Each subject is cut at 100 columns to keep the request small.
+ *
+ * @returns {Promise<string[]>} Empty when the repository has no commits yet
+ */
+export async function getRecentCommitSubjects() {
+  try {
+    const { stdout } = await execFile('git', [
+      'log',
+      '--no-merges',
+      '--max-count=20',
+      // log.showSignature would print signature checks between the subjects
+      '--no-show-signature',
+      '--format=%<(100,trunc)%s',
+    ])
+    return stdout
+      .split('\n')
+      .map((subject) => subject.trim())
+      .filter(Boolean)
+  } catch {
+    // git log fails before the first commit. History only helps style, so go on without it.
+    return []
+  }
+}
+
+/**
  * Create a git commit with the given message.
  *
  * Called by the `git gpt commit` handler after the user confirms the generated
